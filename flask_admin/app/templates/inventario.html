@@ -1,0 +1,263 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    /* Estilos Corporativos para la Tabla de Autopartes */
+    .content-card {
+        background-color: var(--macuin-card-bg, #ffffff);
+        border: none;
+        border-radius: 1rem; /* Esquinas redondeadas profundas */
+        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    }
+
+    .dashboard-table-container {
+        border-radius: 0.75rem;
+        overflow: hidden;
+        border: 1px solid #e5e7eb;
+    }
+
+    .dashboard-table { 
+        margin-bottom: 0; 
+        width: 100%;
+    }
+
+    .dashboard-table thead th {
+        border: none;
+        background-color: var(--macuin-primary, #1e3a8a);
+        color: #ffffff;
+        text-transform: uppercase;
+        font-weight: 800;
+        font-size: 0.8rem;
+        letter-spacing: 0.05em;
+        padding: 1rem;
+    }
+
+    .dashboard-table tbody tr {
+        transition: background-color 0.2s ease-in-out;
+    }
+
+    .dashboard-table tbody tr:hover {
+        background-color: #f9fafb;
+    }
+
+    .dashboard-table tbody td {
+        vertical-align: middle;
+        padding: 1.25rem 1rem;
+        font-size: 0.95rem;
+        border-bottom: 1px solid #f3f4f6;
+    }
+
+    /* Botones de Acción */
+    .btn-nueva {
+        background-color: var(--macuin-accent, #e6a73a);
+        color: var(--macuin-primary, #1e3a8a);
+        border: 1px solid var(--macuin-accent, #e6a73a);
+        border-radius: 0.5rem;
+        font-weight: 700;
+        padding: 0.6rem 1.2rem;
+        transition: all 0.2s ease-in-out;
+    }
+
+    .btn-nueva:hover {
+        background-color: #d1962a;
+        color: var(--macuin-primary, #1e3a8a);
+        transform: translateY(-2px);
+        box-shadow: 0 4px 10px -2px rgba(230, 167, 58, 0.4);
+    }
+
+    .btn-editar {
+        color: var(--macuin-primary, #1e3a8a);
+        background-color: #e0f2fe; /* Azul muy clarito */
+        border: none;
+        border-radius: 0.4rem;
+        font-weight: 600;
+        font-size: 0.85rem;
+        padding: 0.4rem 0.8rem;
+        transition: all 0.2s;
+    }
+    
+    .btn-editar:hover { background-color: #bae6fd; }
+
+    .btn-borrar {
+        color: #dc2626; /* Rojo */
+        background-color: #fee2e2; /* Rojo muy clarito */
+        border: none;
+        border-radius: 0.4rem;
+        font-weight: 600;
+        font-size: 0.85rem;
+        padding: 0.4rem 0.8rem;
+        transition: all 0.2s;
+    }
+
+    .btn-borrar:hover { background-color: #fecaca; }
+
+    /* Estilos para el Modal de Borrado */
+    .modal-danger-header {
+        background-color: #f8f9fa;
+        border-bottom: 2px solid #fee2e2;
+        padding: 1rem 1.5rem;
+    }
+    
+    .modal-danger-icon {
+        font-size: 1.5rem;
+        color: #dc2626;
+        margin-right: 0.75rem;
+    }
+</style>
+
+<div class="container-fluid pt-3">
+    <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
+        <div>
+            <h2 class="fw-bold mb-0 text-dark">Gestión de Inventario</h2>
+            <p class="text-muted fs-7 mb-0">Administración general de autopartes en el sistema.</p>
+        </div>
+        <a href="{{ url_for('main.nueva_autoparte') }}" class="btn btn-nueva shadow-sm">
+            <i class="bi bi-plus-circle-fill me-2"></i>Nueva Autoparte
+        </a>
+    </div>
+
+    <div class="card content-card">
+        <div class="card-body p-4">
+            
+            <div class="dashboard-table-container">
+                <table class="table table-hover table-striped dashboard-table">
+                    <thead>
+                        <tr>
+                            <th class="ps-4" style="width: 8%;">#</th>
+                            <th style="width: 32%;">Nombre / Descripción</th>
+                            <th style="width: 15%;">Categoría</th>
+                            <th style="width: 12%;">Marca</th>
+                            <th class="text-center" style="width: 10%;">Stock</th> 
+                            <th style="width: 10%;">Precio</th>
+                            <th class="text-center" style="width: 13%;">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for pieza in autopartes %}
+                        <tr>
+                            <td class="ps-4 fw-bold text-muted">{{ loop.index }}</td>
+                            <td>
+                                <strong class="text-dark">{{ pieza.nombre }}</strong><br>
+                                <span class="text-muted" style="font-size: 0.85rem;">{{ pieza.descripcion }}</span>
+                            </td>
+                            <td>
+                                <span class="badge bg-secondary rounded-pill fw-bold">
+                                    {{ pieza.categoria_nombre }}
+                                </span>
+                            </td>
+                            <td><span class="badge bg-secondary rounded-pill fw-bold">{{ pieza.marca }}</span></td>
+                            
+                            <td class="text-center align-middle">
+                                {% if pieza.stock_actual is not none %}
+                                    {% if pieza.stock_actual <= 5 %}
+                                        <div class="d-flex align-items-center justify-content-center text-danger fw-bold" title="Stock bajo o crítico">
+                                            <i class="bi bi-exclamation-triangle-fill fs-5 me-2"></i> {{ pieza.stock_actual }}
+                                        </div>
+                                    {% else %}
+                                        <div class="fw-bold text-dark">
+                                            {{ pieza.stock_actual }}
+                                        </div>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="text-muted fs-8">Sin info</span>
+                                {% endif %}
+                            </td>
+
+                            <td class="text-success fw-bold">${{ "%.2f"|format(pieza.precio) }}</td>
+                            <td class="text-center">
+                                <div class="d-flex justify-content-center gap-2">
+                                    <a href="{{ url_for('main.editar_autoparte', id=pieza.id) }}" class="btn btn-editar">
+                                        Editar
+                                    </a>
+                                    <form action="{{ url_for('main.borrar_autoparte', id=pieza.id) }}" method="POST" class="d-inline form-borrar">
+                                        <button type="submit" class="btn btn-borrar" data-nombre="{{ pieza.nombre }}">
+                                            Borrar
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="7" class="text-center py-5">
+                                <i class="bi bi-box-seam text-muted" style="font-size: 2.5rem;"></i><br>
+                                <span class="text-muted fw-bold mt-2 d-block">No hay autopartes registradas</span>
+                                <small class="text-muted">Haz clic en "Nueva Autoparte" para comenzar.</small>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalBorrar" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header modal-danger-header d-flex align-items-center">
+                <i class="bi bi-trash3-fill modal-danger-icon"></i>
+                <h5 class="modal-title fw-bold text-dark mb-0">Confirmar Eliminación</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <p class="text-dark fs-6 mb-0" id="mensajeBorrar"></p>
+                <div class="alert alert-danger mt-3 mb-0 fs-7 border-0">
+                    <i class="bi bi-exclamation-octagon-fill me-2"></i>Esta acción no se puede deshacer y eliminará el registro permanentemente.
+                </div>
+            </div>
+            <div class="modal-footer bg-light border-top-0">
+                <button type="button" class="btn btn-secondary fw-bold px-4" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-danger fw-bold px-4 shadow-sm" id="btnConfirmarBorrado">Sí, eliminar pieza</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    
+    let formParaBorrar = null;
+    let modalBorrarUI = null;
+
+    const formsBorrar = document.querySelectorAll('.form-borrar');
+
+    formsBorrar.forEach(form => {
+        form.addEventListener('submit', function(e) {
+            e.preventDefault(); // Detenemos el envío automático
+            
+            // Atrapamos el formulario actual y el nombre de la pieza
+            formParaBorrar = this;
+            const boton = this.querySelector('.btn-borrar');
+            const nombrePieza = boton.getAttribute('data-nombre');
+
+            // Actualizamos el texto del modal
+            document.getElementById('mensajeBorrar').innerHTML = `Estás a punto de eliminar la autoparte: <br><strong class="fs-5 text-danger">${nombrePieza}</strong>`;
+            
+            // Levantamos el modal
+            if (!modalBorrarUI) {
+                modalBorrarUI = new bootstrap.Modal(document.getElementById('modalBorrar'));
+            }
+            modalBorrarUI.show();
+        });
+    });
+
+    // Acción del botón rojo "Sí, eliminar pieza"
+    document.getElementById('btnConfirmarBorrado').addEventListener('click', function() {
+        if (formParaBorrar) {
+            formParaBorrar.submit(); // Si acepta, el formulario se va a FastAPI
+        }
+    });
+
+    // Limpiamos la memoria si cierra el modal
+    document.getElementById('modalBorrar').addEventListener('hidden.bs.modal', function () {
+        formParaBorrar = null;
+    });
+
+});
+</script>
+{% endblock %}

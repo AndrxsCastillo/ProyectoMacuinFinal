@@ -1,0 +1,69 @@
+version: "3.9"
+
+services:
+  db:
+    image: postgres:15
+    container_name: macuin_db
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: 123456
+      POSTGRES_DB: autopartes_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    restart: always
+
+  api_central:
+    build: ./api_central
+    container_name: macuin_api
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql://admin:123456@db:5432/autopartes_db
+      - WATCHFILES_FORCE_POLLING=true
+    volumes:
+      - ./api_central:/app
+    command: ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"]
+    depends_on:
+      - db
+    restart: always
+
+  flask_admin:
+    build: ./flask_admin
+    container_name: macuin_flask_admin
+    ports:
+      - "5002:5000"
+    environment:
+      - API_URL=http://api_central:8000
+      - SECRET_KEY=una_clave_super_secreta_para_sesiones
+      - FLASK_DEBUG=1
+    volumes:
+      - ./flask_admin:/app
+    depends_on:
+      - api_central
+    restart: always
+
+  laravel_cliente:
+    build:
+      context: ./laravel_cliente
+      dockerfile: Dockerfile
+    container_name: macuin_laravel_cliente
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    environment:
+      - API_URL=http://api_central:8000
+    volumes:
+      - ./laravel_cliente:/var/www/html
+    command:
+      [
+        "sh",
+        "-c",
+        "chmod -R 775 /var/www/html/storage /var/www/html/bootstrap/cache && chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache && sed -i 's/listen 80/listen 80/g' /etc/nginx/http.d/default.conf && php-fpm -D && nginx -g 'daemon off;'"
+      ]
+    depends_on:
+      - api_central
+
+volumes:
+  db_data:
